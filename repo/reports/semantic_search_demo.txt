@@ -1,0 +1,15 @@
+Semantic search demo (sentence-transformers all-MiniLM-L6-v2, cosine similarity over title + abstract)
+Index: 29,994 abstracts from data/arxiv_clean.csv
+Query: "graph neural networks for molecules"
+
+Top 5 results
+
+Rank  Title                                                                                                    Primary category  Similarity
+1     Complete-Graph Tensor Network States: A New Fermionic Wave Function Ansatz for Molecules                 physics           0.6112
+2     A self-learning algorithm for biased molecular dynamics                                                   physics           0.4958
+3     Separation of time-scales and model reduction for stochastic reaction networks                            math              0.4813
+4     On the Mathematical Structure of Balanced Chemical Reaction Networks Governed by Mass Action Kinetics     math              0.4757
+5     A simple model for the evolution of molecular codes driven by the interplay of accuracy, diversity and cost  q-bio          0.4656
+
+Source: printed output of the Colab notebook cell "python src/semantic_search.py --data data/arxiv_clean.csv --query ..."
+(Copy_of_Welcome_To_Colab_final.ipynb). Observation for the report: none of the top 5 is a graph neural network paper. The results match on the word "molecules" and on network or graph-like structure, not on the method. This is a useful qualitative finding for the Results section.

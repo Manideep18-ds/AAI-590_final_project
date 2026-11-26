@@ -1,0 +1,25 @@
+DistilBERT (distilbert-base-uncased) fine-tuned for 10-class primary-category classification
+Final run, Colab T4 GPU, 3 epochs, best model reloaded (load_best_model_at_end, metric: macro F1)
+Test split: 5,999 held-out abstracts (stratified 80/20 split, random_state=42)
+
+              precision    recall  f1-score   support
+
+    astro-ph       0.95      0.95      0.95       979
+    cond-mat       0.87      0.87      0.87       949
+          cs       0.83      0.87      0.85       502
+        eess       0.00      0.00      0.00         6
+        math       0.90      0.89      0.90      1357
+       other       0.89      0.84      0.86      1617
+     physics       0.60      0.65      0.62       426
+       q-bio       0.57      0.72      0.64        68
+       q-fin       0.74      0.68      0.71        34
+        stat       0.46      0.64      0.53        61
+
+    accuracy                           0.86      5999
+   macro avg       0.68      0.71      0.69      5999
+weighted avg       0.86      0.86      0.86      5999
+
+Accuracy: 0.8585   Macro F1: 0.6926
+
+Source: printed output of the Colab notebook cell "python src/train_transformer.py --data data/arxiv_clean.csv --epochs 3"
+(Copy_of_Welcome_To_Colab_final.ipynb). Copied here by hand from the notebook output, which is the same text the script writes to reports/transformer_report.txt.
