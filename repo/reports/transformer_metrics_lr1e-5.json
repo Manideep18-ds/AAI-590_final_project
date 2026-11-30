@@ -1,0 +1,90 @@
+{
+  "tag": "lr1e-5",
+  "learning_rate": 1e-05,
+  "epochs": 3,
+  "batch_size": 16,
+  "weight_decay": 0.01,
+  "splits": {
+    "train": 21595,
+    "validation": 2400,
+    "test": 5999
+  },
+  "validation_macro_f1": null,
+  "accuracy": 0.8483080513418904,
+  "macro_f1": 0.6839441426213789,
+  "report": {
+    "astro-ph": {
+      "precision": 0.9497435897435897,
+      "recall": 0.9458631256384066,
+      "f1-score": 0.9477993858751279,
+      "support": 979.0
+    },
+    "cond-mat": {
+      "precision": 0.8440748440748441,
+      "recall": 0.8556375131717597,
+      "f1-score": 0.8498168498168498,
+      "support": 949.0
+    },
+    "cs": {
+      "precision": 0.8056603773584906,
+      "recall": 0.850597609561753,
+      "f1-score": 0.8275193798449613,
+      "support": 502.0
+    },
+    "eess": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1-score": 0.0,
+      "support": 6.0
+    },
+    "math": {
+      "precision": 0.9085318985395849,
+      "recall": 0.871039056742815,
+      "f1-score": 0.8893905191873589,
+      "support": 1357.0
+    },
+    "other": {
+      "precision": 0.867462311557789,
+      "recall": 0.8540507111935683,
+      "f1-score": 0.8607042692427548,
+      "support": 1617.0
+    },
+    "physics": {
+      "precision": 0.5592105263157895,
+      "recall": 0.5985915492957746,
+      "f1-score": 0.5782312925170068,
+      "support": 426.0
+    },
+    "q-bio": {
+      "precision": 0.5921052631578947,
+      "recall": 0.6617647058823529,
+      "f1-score": 0.625,
+      "support": 68.0
+    },
+    "q-fin": {
+      "precision": 0.675,
+      "recall": 0.7941176470588235,
+      "f1-score": 0.7297297297297297,
+      "support": 34.0
+    },
+    "stat": {
+      "precision": 0.5074626865671642,
+      "recall": 0.5573770491803278,
+      "f1-score": 0.53125,
+      "support": 61.0
+    },
+    "accuracy": 0.8483080513418904,
+    "macro avg": {
+      "precision": 0.6709251497315146,
+      "recall": 0.6989038967725582,
+      "f1-score": 0.6839441426213789,
+      "support": 5999.0
+    },
+    "weighted avg": {
+      "precision": 0.8506791000021646,
+      "recall": 0.8483080513418904,
+      "f1-score": 0.8492235117946237,
+      "support": 5999.0
+    }
+  }
+}

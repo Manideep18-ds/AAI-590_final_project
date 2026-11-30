@@ -1,25 +1,30 @@
 """
-train_transformer.py  (Step 6 -- single-file run: train, resume, evaluate)
---------------------------------------------------------------------------
+train_transformer.py  (single-file run: train, resume, select checkpoint, evaluate)
+-----------------------------------------------------------------------------------
 Deep learning model: fine-tunes a pretrained DistilBERT model for paper topic
-(primary_category) classification, then evaluates it on the held-out test split.
+(primary_category) classification.
 
-This satisfies the capstone's required neural network / deep learning component
-via FINE-TUNING a pretrained model (an explicitly allowed route per the course
-guidelines, alongside training from scratch).
+Data protocol (see splits.py):
+    - train:      used to fit the model
+    - validation: used for early stopping and best-checkpoint selection (macro F1)
+    - test:       scored ONCE, after training, for the reported results
 
 Project elements covered: MODEL/PIPELINE DESIGN AND BUILDING, MODEL TRAINING,
-MODEL OPTIMIZATION (TrainingArguments hyperparameters), MODEL ANALYSIS (evaluation).
+MODEL OPTIMIZATION (TrainingArguments hyperparameters, selected on validation),
+MODEL ANALYSIS (evaluation on the held-out test split).
 
 Behaviour (safe to re-run after a Colab disconnect):
     1. If a finished model is already saved in --out-dir, training is skipped.
     2. Otherwise training starts, or resumes from the newest checkpoint that
        contains model weights (checkpoints are written after every epoch).
-    3. The best model is evaluated on the held-out 20% test split and metrics
-       are written to reports/transformer_metrics.json and reports/transformer_report.txt.
+    3. The best model (by validation macro F1) is scored on the test split.
+       Outputs: reports/transformer_metrics_<tag>.json and reports/transformer_report_<tag>.txt
 
-Usage (Colab, GPU runtime strongly recommended):
-    python src/train_transformer.py --data data/arxiv_clean.csv --epochs 3
+Hyperparameter sweep (run one line per setting, each in its own out-dir, on a GPU):
+    python src/train_transformer.py --lr 1e-5 --out-dir reports/transformer_lr1e-5 --tag lr1e-5
+    python src/train_transformer.py --lr 2e-5 --out-dir reports/transformer_lr2e-5 --tag lr2e-5
+    python src/train_transformer.py --lr 3e-5 --out-dir reports/transformer_lr3e-5 --tag lr3e-5
+    Choose the setting with the best validation macro F1, then report its test score.
 """
 
 import argparse
@@ -31,7 +36,6 @@ import pandas as pd
 import torch
 from datasets import Dataset
 from sklearn.metrics import accuracy_score, classification_report, f1_score
-from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import LabelEncoder
 from transformers import (
     AutoModelForSequenceClassification,
@@ -41,6 +45,8 @@ from transformers import (
     Trainer,
     TrainingArguments,
 )
+
+from splits import describe_splits, make_splits
 
 MODEL_NAME = "distilbert-base-uncased"  # small, fast pretrained transformer -- fits a free Colab GPU
 
@@ -65,25 +71,31 @@ def main():
     parser.add_argument("--epochs", type=int, default=3)
     parser.add_argument("--batch-size", type=int, default=16)
     parser.add_argument("--lr", type=float, default=2e-5)
+    parser.add_argument("--weight-decay", type=float, default=0.01)
     parser.add_argument("--max-length", type=int, default=256)
     parser.add_argument("--out-dir", type=str, default="reports/transformer_model")
+    parser.add_argument("--tag", type=str, default="tuned",
+                        help="Suffix for the output files, e.g. reports/transformer_metrics_<tag>.json")
     args = parser.parse_args()
 
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    # ---- Data: same split and label encoding every run (test set never seen in training) ----
+    # ---- Data: same split and label encoding every run ----
     df = pd.read_csv(args.data)
     df["text"] = df["title"].fillna("") + " " + df["abstract"].fillna("")
     label_encoder = LabelEncoder()
     df["label"] = label_encoder.fit_transform(df["primary_category"])
     num_labels = df["label"].nunique()
 
-    train_df, test_df = train_test_split(
-        df[["text", "label"]], test_size=0.2, random_state=42, stratify=df["label"]
-    )
-    train_ds = Dataset.from_pandas(train_df.reset_index(drop=True))
-    test_ds = Dataset.from_pandas(test_df.reset_index(drop=True))
+    train_idx, val_idx, test_idx = make_splits(df)
+    sizes = describe_splits(df, train_idx, val_idx, test_idx)
+    print("Split sizes:", sizes)
+
+    cols = ["text", "label"]
+    train_ds = Dataset.from_pandas(df.loc[train_idx, cols].reset_index(drop=True))
+    val_ds = Dataset.from_pandas(df.loc[val_idx, cols].reset_index(drop=True))
+    test_ds = Dataset.from_pandas(df.loc[test_idx, cols].reset_index(drop=True))
 
     tokenizer = AutoTokenizer.from_pretrained(MODEL_NAME)
 
@@ -91,12 +103,13 @@ def main():
         return tokenizer(batch["text"], truncation=True, max_length=args.max_length)
 
     train_ds = train_ds.map(tokenize, batched=True)
+    val_ds = val_ds.map(tokenize, batched=True)
     test_ds = test_ds.map(tokenize, batched=True)
     data_collator = DataCollatorWithPadding(tokenizer=tokenizer)
 
-    # ---- Training arguments (our hyperparameter / optimization choices) ----
-    # - lr, batch size, weight decay, epochs chosen manually (see Methodology).
-    # - load_best_model_at_end + early stopping guards against overfitting the small sample.
+    # ---- Training arguments (hyperparameters) ----
+    # - Validation macro F1 drives early stopping and checkpoint selection.
+    # - The test split is not passed to the Trainer at any point.
     training_args = TrainingArguments(
         output_dir=str(out_dir),
         eval_strategy="epoch",
@@ -105,7 +118,7 @@ def main():
         per_device_train_batch_size=args.batch_size,
         per_device_eval_batch_size=args.batch_size,
         num_train_epochs=args.epochs,
-        weight_decay=0.01,
+        weight_decay=args.weight_decay,
         load_best_model_at_end=True,
         metric_for_best_model="macro_f1",
         logging_steps=50,
@@ -125,13 +138,14 @@ def main():
         model=model,
         args=training_args,
         train_dataset=train_ds,
-        eval_dataset=test_ds,
+        eval_dataset=val_ds,  # validation, NOT test
         processing_class=tokenizer,
         data_collator=data_collator,
         compute_metrics=compute_metrics,
         callbacks=[EarlyStoppingCallback(early_stopping_patience=2)],
     )
 
+    best_val_f1 = None
     if not finished:
         print(f"Fine-tuning {MODEL_NAME} on {len(train_ds):,} examples "
               f"({'GPU' if torch.cuda.is_available() else 'CPU - will be slow'})...")
@@ -151,12 +165,13 @@ def main():
         else:
             trainer.train()
 
-        # load_best_model_at_end=True, so trainer.model now holds the best weights.
+        # load_best_model_at_end=True, so trainer.model now holds the best (by validation F1) weights.
+        best_val_f1 = trainer.state.best_metric
         trainer.save_model(str(out_dir))
         tokenizer.save_pretrained(str(out_dir))
-        print(f"Training finished. Best model saved to {out_dir}.")
+        print(f"Training finished. Best model saved to {out_dir}. Best validation macro F1: {best_val_f1}")
 
-    # ---- Evaluation on the held-out test split ----
+    # ---- Final evaluation: test split, scored once ----
     print(f"Evaluating on {len(test_ds):,} held-out test examples...")
     logits = trainer.predict(test_ds).predictions
     y_true = test_ds["label"]
@@ -171,14 +186,27 @@ def main():
     )
 
     print(report_text)
-    print(f"Accuracy: {accuracy:.4f}   Macro F1: {macro_f1:.4f}")
+    print(f"Test accuracy: {accuracy:.4f}   Test macro F1: {macro_f1:.4f}")
 
     Path("reports").mkdir(exist_ok=True)
-    with open("reports/transformer_metrics.json", "w") as f:
-        json.dump({"accuracy": accuracy, "macro_f1": macro_f1, "report": report_dict}, f, indent=2)
-    with open("reports/transformer_report.txt", "w") as f:
+    metrics_path = Path(f"reports/transformer_metrics_{args.tag}.json")
+    report_path = Path(f"reports/transformer_report_{args.tag}.txt")
+    with open(metrics_path, "w") as f:
+        json.dump({
+            "tag": args.tag,
+            "learning_rate": args.lr,
+            "epochs": args.epochs,
+            "batch_size": args.batch_size,
+            "weight_decay": args.weight_decay,
+            "splits": sizes,
+            "validation_macro_f1": best_val_f1,
+            "accuracy": float(accuracy),
+            "macro_f1": float(macro_f1),
+            "report": report_dict,
+        }, f, indent=2)
+    with open(report_path, "w") as f:
         f.write(report_text)
-    print("Saved reports/transformer_metrics.json and reports/transformer_report.txt")
+    print(f"Saved {metrics_path} and {report_path}")
 
 
 if __name__ == "__main__":

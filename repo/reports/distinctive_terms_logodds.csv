@@ -1,0 +1,101 @@
+group,term,log_odds,count_in_group
+astro-ph,kpc,7.775,417
+astro-ph,star formation,7.441,896
+astro-ph,star forming,7.433,296
+astro-ph,agn,7.295,774
+astro-ph,bulge,7.181,230
+astro-ph,emission line,7.099,212
+astro-ph,mass loss,7.08,208
+astro-ph,light curves,7.071,206
+astro-ph,starburst,6.985,189
+astro-ph,main sequence,6.98,188
+cond-mat,ferroelectric,7.003,111
+cond-mat,gpa,6.938,104
+cond-mat,tetragonal,6.794,90
+cond-mat,surface states,6.652,78
+cond-mat,arpes,6.613,75
+cond-mat,scanning tunneling,6.53,69
+cond-mat,critical current,6.53,69
+cond-mat,cuprate,6.471,65
+cond-mat,underdoped,6.392,60
+cond-mat,angle resolved,6.375,59
+cs,qos,7.023,50
+cs,beamforming,6.85,42
+cs,cloud computing,6.777,39
+cs,ldpc,6.751,38
+cs,cognitive radio,6.67,35
+cs,syntax,6.642,34
+cs,spreadsheets,6.551,31
+cs,logic programs,6.519,30
+cs,multimedia,6.519,30
+cs,centralized,6.485,29
+eess,timed,6.053,9
+eess,overlay,5.987,5
+eess,mismatches,5.858,5
+eess,controllability,5.347,5
+eess,uncertain,5.155,7
+eess,linear systems,5.056,6
+eess,controller,4.96,5
+eess,time varying,4.632,6
+eess,consensus,4.501,7
+eess,hardware,4.225,5
+math,gorenstein,6.813,74
+math,hecke,6.744,69
+math,macaulay,6.537,56
+math,artin,6.519,55
+math,cohen macaulay,6.482,53
+math,floer,6.482,53
+math,real analytic,6.298,44
+math,lefschetz,6.228,41
+math,bott,6.179,39
+math,zariski,6.179,39
+other,nlo,6.577,119
+other,invariant mass,6.182,80
+other,perturbative qcd,6.105,74
+other,au collisions,6.091,73
+other,parton distributions,6.063,71
+other,gluons,6.063,71
+other,partons,6.049,70
+other,squark,6.035,69
+other,cp violating,6.021,68
+other,babar,6.006,67
+physics,dynamics video,6.159,17
+physics,emittance,6.159,17
+physics,attosecond,5.97,14
+physics,rubidium atoms,5.739,11
+physics,coils,5.648,10
+physics,beam parameters,5.548,9
+physics,professional development,5.548,9
+physics,sipm,5.436,8
+physics,relativistic coupled,5.311,7
+physics,test beam,5.311,7
+q-bio,food webs,7.616,13
+q-bio,trophic,7.616,13
+q-bio,alleles,7.539,12
+q-bio,dna binding,7.455,11
+q-bio,taxa,6.589,14
+q-bio,phenotype,6.357,11
+q-bio,seizure,6.266,10
+q-bio,fixation,6.166,9
+q-bio,rats,6.166,9
+q-bio,food,6.015,24
+q-fin,implied volatility,8.167,9
+q-fin,stock price,8.056,8
+q-fin,asset price,6.957,8
+q-fin,black scholes,6.832,7
+q-fin,scholes,6.832,7
+q-fin,credit,6.797,26
+q-fin,stocks,6.774,16
+q-fin,risk measures,6.749,11
+q-fin,asset pricing,6.689,6
+q-fin,liquidity,6.689,6
+stat,generalized linear,7.136,6
+stat,testing procedure,6.969,5
+stat,data article,6.037,6
+stat,multiple testing,6.006,10
+stat,laplace approximation,5.87,5
+stat,selection consistency,5.87,5
+stat,likelihood estimates,5.87,5
+stat,sample behavior,5.87,5
+stat,loss functions,5.795,8
+stat,variable selection,5.67,19
