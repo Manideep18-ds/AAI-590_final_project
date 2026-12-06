@@ -1,0 +1,23 @@
+# Raw and cleaned data (large; regenerate with src/data_prep.py)
+data/
+
+# Trained models, checkpoints and weights (large)
+reports/transformer_model/
+reports/transformer_lr*/
+reports/*.joblib
+reports/*.pt
+checkpoint-*/
+
+# Python and notebook cache
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Local tools and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Office lock files created by Word and Excel
+~$*

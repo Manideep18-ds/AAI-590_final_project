@@ -1,111 +1,172 @@
-# arXiv Paper Topic Tagging & Semantic Search
+# arXiv Paper Topic Tagging and Semantic Search
 
 This project is part of the AAI-590 course in the Applied Artificial Intelligence Program at the University of San Diego (USD).
 
-**Project Status:** Active (Week 5 of 7). Training and baseline results are complete. Semantic search and the written report are in progress.
+**Project Status:** Completed (code and results final; report and presentation due 7 December 2026)
 
-**Start here:** [`HANDOFF.md`](HANDOFF.md) has the full project context, current blockers, and next steps.
+**Team:** Manideep Reddy Geetla (mreddy@sandiego.edu) and Laxminag Mamillapalli (lmamillapalli@sandiego.edu)
+
+**Setup instructions:** see [docs/SETUP.md](docs/SETUP.md) for installation, data preparation and how to run each step.
+
+## Installation
+
+The full run uses Google Colab with a T4 GPU. Install the packages with:
+
+```bash
+pip install -r requirements.txt
+```
+
+Follow [docs/SETUP.md](docs/SETUP.md) for the data download, the Google Drive folder layout and the run order.
 
 ## Project Intro/Objective
 
-Researchers and students searching arXiv often struggle to find relevant papers using keyword search alone, and new papers are not always tagged with every topic they touch. The main purpose of this project is to automatically tag scientific paper abstracts with their primary research topic and let users search papers by meaning rather than exact keyword match. This is useful for literature review, research discovery, and automatically organizing large paper collections where manual tagging doesn't scale.
+Researchers and students searching arXiv often struggle to find relevant papers with keyword search alone, and many papers are not tagged with every topic they cover. This project tags each paper abstract with its primary subject group and lets users search papers by meaning rather than exact keywords.
 
-## Partner(s)/Contributor(s)
-
-- Manideep Reddy Geetla
-- Laxminag [Last Name]
+The project compares a classical TF-IDF and logistic regression baseline with a fine-tuned DistilBERT transformer for subject classification, and compares BM25 keyword search with semantic search (sentence embeddings) for retrieval. The end user is a researcher or student doing a literature review, and the result is one pipeline that tags a new abstract and returns the closest papers to a query.
 
 ## Methods Used
 
 - Natural Language Processing (NLP)
-- Machine Learning (TF-IDF + Logistic Regression baseline)
-- Deep Learning (fine-tuned Transformer: DistilBERT)
-- Sentence embeddings / semantic search
-- Data Visualization
+- Machine Learning (TF-IDF with logistic regression)
+- Deep Learning (a bidirectional LSTM built from scratch; DistilBERT fine-tuned from pretrained weights)
+- Sentence embeddings and semantic search
+- Data Visualization and Exploratory Data Analysis (EDA)
+- Statistical testing (Kruskal–Wallis test)
 
 ## Technologies
 
 - Python
+- pandas, NumPy, SciPy
 - scikit-learn
-- PyTorch / HuggingFace Transformers
+- PyTorch and Hugging Face Transformers
 - sentence-transformers
-- pandas, matplotlib, seaborn
+- matplotlib, seaborn
+- Google Colab (T4 GPU)
 
 ## Project Description
 
-**Dataset:** arXiv metadata snapshot, hosted on Kaggle by Cornell University (`Cornell-University/arxiv`), released under a CC0 public domain license. The full snapshot contains metadata (title, abstract, category, authors, dates) for over 1.7 million papers. For this project, we stream-read the first 400,000 records of the raw JSON-lines file and keep a stratified sample of 29,994 cleaned records. These cover 10 primary category groups (cs, math, physics, astro-ph, cond-mat, eess, stat, q-bio, q-fin, econ) plus "other." Because the file is ordered by paper ID, the sample is skewed toward older papers; this is a limitation.
+**Partners:** Manideep Reddy Geetla and Laxminag Mamillapalli.
 
-**Approach:**
-1. **Data cleaning** (`src/data_prep.py`): strip LaTeX and whitespace noise from abstracts, drop duplicate abstracts, collapse multi-category tags to a single primary top-level category, and take a stratified subsample.
-2. **EDA** (`src/eda.py`): category distribution, abstract length distribution, papers-per-year trend, and top distinctive terms per category.
-3. **Baseline model** (`src/train_baseline.py`): TF-IDF + Logistic Regression, a traditional ML approach for comparison.
-4. **Deep learning model** (`src/train_transformer.py`): fine-tunes a pretrained DistilBERT transformer for 10-class topic classification, then evaluates it on the held-out test split. This is the required neural network component, built via the fine-tuning route permitted by the course guidelines.
-5. **Figures** (`src/plot_results.py`): training curves and a baseline-versus-DistilBERT comparison, built from saved outputs.
-6. **Semantic search demo** (`src/semantic_search.py`): uses a pretrained sentence-transformer to embed abstracts and retrieve papers by meaning-based similarity to a free-text query.
+**Dataset:** the arXiv metadata snapshot (`Cornell-University/arxiv` on Kaggle, CC0 licence). The raw file is a JSON-lines file of about 1.7 million records. We read its first 400,000 records and keep a stratified sample of **29,994 papers** after cleaning. The cleaned file has 6 columns:
 
-**Research questions explored:** How well can a pretrained transformer, fine-tuned on a modest sample, classify papers into broad topic areas compared to a classical TF-IDF baseline? Does semantic search surface more relevant results than keyword overlap alone?
+| Column | Meaning |
+|---|---|
+| `id` | arXiv identifier |
+| `title` | paper title (LaTeX removed) |
+| `abstract` | abstract text (LaTeX and extra whitespace removed) |
+| `categories_raw` | all arXiv category tags on the paper |
+| `primary_category` | label: the top-level group of the first tag (nine named groups plus "other") |
+| `year` | year of the last update |
 
-**Results (held-out test set, n = 5,999):**
+The label groups are cs, math, physics, astro-ph, cond-mat, eess, stat, q-bio, q-fin and other. The sample is skewed toward 2007–2015 because the source file is ordered by identifier.
 
-| Model | Accuracy | Macro F1 |
-|---|---|---|
-| TF-IDF + Logistic Regression (baseline) | 0.8326 | 0.6633 |
-| DistilBERT, fine-tuned (best checkpoint, epoch 2) | 0.8581 | 0.6904 |
+**Questions and hypotheses:**
 
-DistilBERT validation accuracy and macro F1 peaked at epoch 2 and dipped slightly at epoch 3, while validation loss rose after epoch 2. This suggests mild overfitting, which the early-stopping callback and best-checkpoint selection address. Rare categories (eess with 32 papers, stat, q-fin) score poorly for both models, which drags macro F1 down. Per-class DistilBERT scores are not yet available; see `HANDOFF.md`.
+1. Can a fine-tuned pretrained transformer classify papers into subject groups more accurately than a TF-IDF and logistic regression baseline? Hypothesis: yes, on macro F1.
+2. Does a bidirectional LSTM trained from random weights reach a useful score, to show what a model built from scratch can do on the task?
+3. Does meaning-based search return more relevant papers than BM25 keyword search? Hypothesis: yes, on precision@5 by at least 0.10.
 
-**Roadblocks/challenges:** Multi-category papers (a paper can belong to several arXiv categories) required collapsing to a single primary label to keep the classification task tractable within the course timeline. This is a simplification and a direction for future multi-label work. Colab GPU availability and session disconnects interrupted training, which we handled with per-epoch checkpoints and a single resumable training script.
+**Analysis and modelling:** exploratory analysis of group sizes, abstract lengths and distinctive terms per group; a validation-based search over the hyperparameters of each model; test-set evaluation once per model; per-group F1 analysis; and a precision@5 comparison of the two search methods on 15 judged queries.
 
-## Installation
+**Results (test set, n = 5,999; settings chosen on validation, n = 2,400):**
 
-1. Clone this repository.
-2. Open the project in Google Colab (recommended, with a T4 GPU for DistilBERT), or install locally:
-   ```bash
-   pip install -r requirements.txt
-   ```
-3. Run the pipeline in order:
-   ```bash
-   python src/data_prep.py --n-samples 30000 --out data/arxiv_clean.csv --raw-jsonl path/to/arxiv-metadata-oai-snapshot.json
-   python src/eda.py --data data/arxiv_clean.csv --fig-dir reports/figures
-   python src/train_baseline.py --data data/arxiv_clean.csv
-   python src/train_transformer.py --data data/arxiv_clean.csv --epochs 3   # GPU recommended
-   python src/plot_results.py
-   python src/semantic_search.py --data data/arxiv_clean.csv --query "graph neural networks for molecules"
-   ```
-   The raw JSON file comes from Kaggle (`Cornell-University/arxiv`). It is not committed to this repo.
+| Model | Setting chosen on validation | Validation macro F1 | Test macro F1 | Test accuracy |
+|---|---|---|---|---|
+| TF-IDF + logistic regression (tuned) | C = 4, 50k features, 1–2 grams | 0.7348 | 0.6745 | 0.84 |
+| BiLSTM built from scratch | hidden 256, dropout 0.3, learning rate 3e-3 | 0.6805 | 0.6577 | 0.8300 |
+| DistilBERT, fine-tuned (learning rate 3e-5, main model) | best epoch 3 | 0.7068 | 0.6870 | 0.8528 |
 
-   `train_transformer.py` is safe to re-run after an interruption. It resumes from the newest checkpoint that contains model weights, or skips training if a finished model exists. It then evaluates on the test split.
+DistilBERT at learning rates 1e-5 and 2e-5 scored test macro F1 0.6839 and 0.6906. The learning rate made little difference in this range. The baseline has the highest validation score, but DistilBERT has the higher test score; the report discusses this.
 
-## Repository Structure
+**Search results (15 judged queries, precision@5):** BM25 0.640, semantic 0.747, difference +0.107 (standard error 0.061).
 
-```
-repo/
-├── README.md                  # this file (project description and results)
-├── HANDOFF.md                 # full project context, status, and next steps
-├── requirements.txt           # Python dependencies
-├── data/                      # cleaned CSV output (raw data not committed)
-├── src/
-│   ├── data_prep.py           # DATA CLEANING: raw JSON -> cleaned, stratified sample
-│   ├── eda.py                 # EXPLORATORY DATA ANALYSIS: plots and top terms
-│   ├── train_baseline.py      # MODEL DESIGN + TRAINING: TF-IDF + Logistic Regression
-│   ├── train_transformer.py   # MODEL DESIGN + TRAINING + OPTIMIZATION + EVALUATION: DistilBERT
-│   ├── plot_results.py        # RESULTS: training curves and model comparison figures
-│   └── semantic_search.py     # MODEL/PIPELINE ANALYSIS: semantic retrieval demo
-├── notebooks/
-│   └── capstone_pipeline.ipynb  # older Colab notebook (superseded by the scripts above)
-└── reports/
-    ├── figures/                       # EDA and results plots
-    ├── top_terms.csv                  # most distinctive terms per category
-    ├── baseline_metrics.json          # baseline test-set metrics and per-class report
-    ├── transformer_metrics.json       # DistilBERT test-set metrics
-    ├── transformer_trainer_state.json # DistilBERT training log (per-step and per-epoch)
-    └── transformer_training_log.csv   # the same log as a table, for plotting
-```
+**Roadblocks and challenges:**
+- Multi-category papers: a paper can belong to several arXiv categories. We kept one primary label to keep the task manageable. Multi-label tagging is future work.
+- Colab GPU availability and session disconnects. Each DistilBERT run saves a checkpoint every epoch and resumes from it, and a finished run is not retrained.
+- Rare groups (eess, stat, q-fin) score poorly for every model, which lowers macro F1.
+- Model selection: several selected settings are at the edge of their search grid (for example C = 4 and learning rate 3e-5), so a wider search could find better values.
+
+## Project element map
+
+The course requires these elements to be clearly labelled. The table shows where each one is in the repository.
+
+| Project element | Where it is |
+|---|---|
+| Data cleaning | `src/data_prep.py` |
+| Exploratory data analysis | `src/eda.py` (and Section 4 of `notebooks/final_project_run.ipynb`) |
+| Model / pipeline design and building | `src/splits.py`, `src/train_baseline.py`, `src/train_scratch.py`, `src/train_transformer.py` |
+| Model training | the same three training scripts |
+| Model optimization | validation search inside each training script (grids and early stopping) |
+| Model / pipeline analysis and discussion | `notebooks/final_project_run.ipynb`, `src/semantic_search.py`, `src/search_eval.py`, `src/make_report_figures.py` |
+
+## Files
+
+### Data preparation and exploration
+| File | What it does |
+|---|---|
+| `src/data_prep.py` | Reads the raw arXiv JSON-lines file, keeps the first 400,000 records with a title, abstract and category, removes LaTeX and duplicate abstracts, labels each paper with its primary group (or "other"), and draws a stratified sample of 29,994 papers to `data/arxiv_clean.csv`. |
+| `src/eda.py` | Exploratory analysis. Saves the category, abstract-length and papers-per-year figures; the abstract-length-by-group box plot with the Kruskal–Wallis test; the most frequent terms per group (`reports/top_terms.csv`); and the distinctive terms per group by smoothed log-odds (`reports/distinctive_terms_logodds.csv`). |
+
+### Splitting and models
+| File | What it does |
+|---|---|
+| `src/splits.py` | Defines the single split used by every model: 20% test (seed 42), then 10% of the remaining papers as validation. All choices use validation; the test set is scored once. |
+| `src/train_baseline.py` | TF-IDF and logistic regression. Searches 12 settings on validation, refits the best on the training set, and scores the test set once. Writes `reports/baseline_tuned_metrics.json` and `reports/baseline_tuned_model.joblib`. |
+| `src/train_scratch.py` | Bidirectional LSTM built from random weights (no pretrained component). Searches 8 settings on validation with early stopping, and scores the selected setting on the test set. Writes `reports/scratch_metrics_scratch.json` and `reports/scratch_report_scratch.txt`. Use `--save-model` to save the weights. |
+| `src/train_transformer.py` | Fine-tunes pretrained `distilbert-base-uncased` on the training set, selects checkpoints on validation macro F1 (early stopping, patience 2), and scores the test set once. Run once per learning rate with `--lr`, `--out-dir` and `--tag`. Writes `reports/transformer_metrics_<tag>.json` and `reports/transformer_report_<tag>.txt`. |
+| `src/semantic_search.py` | Meaning-based search. Encodes each title and abstract with `all-MiniLM-L6-v2` and returns the five papers with the highest cosine similarity to a query. |
+| `src/search_eval.py` | Search evaluation. `rank` runs BM25 and semantic search for 15 queries and writes the top five results per query to `reports/search_eval_top5.csv`. `score` reads the judged file and reports precision@5 per query, the means and the paired difference. |
+| `src/plot_results.py` | Earlier helper for training-curve and comparison figures. **Not used for the report, and it does not run on the current output files** (it reads older JSON keys). Kept for reference; see Limitations. |
+
+### Report figures
+| File | What it does |
+|---|---|
+| `src/make_report_figures.py` | Draws the report's diagrams (Figures 4.1–4.3) and result charts (Figures 5.1–5.2) from the reported numbers. Run from the repository root. Output: `reports/figures/report/`. |
+
+### Notebooks
+| File | What it is |
+|---|---|
+| `notebooks/final_project_run.ipynb` | Complete Colab run with saved outputs: setup, data check, baseline, BiLSTM, all three DistilBERT learning rates, search demo and evaluation, and figures. This is the run behind the results above. |
+| `notebooks/final_project_run_1.ipynb` | Earlier Colab run (DistilBERT and BiLSTM outputs only). Kept for reference. |
+| `notebooks/capstone_pipeline.ipynb` | Earlier Colab notebook, superseded by the scripts above. Kept for reference. |
+
+### Reports (outputs)
+| File | What it is |
+|---|---|
+| `reports/baseline_tuned_metrics.json` | Baseline search results, validation and test scores, and the per-group report. |
+| `reports/baseline_metrics.json` | Earlier untuned baseline run (kept for the record; not the reported model). |
+| `reports/scratch_metrics_scratch.json`, `reports/scratch_report_scratch.txt` | BiLSTM search results, test scores and per-group report. |
+| `reports/transformer_metrics_lr1e-5.json`, `…lr2e-5.json`, `…lr3e-5.json` | DistilBERT test scores and per-group reports for each learning rate. |
+| `reports/transformer_training_log.csv`, `reports/transformer_trainer_state.json` | Training logs from the first DistilBERT run. |
+| `reports/search_eval_top5_judged.csv` | The 150 judged search results (top five for each of 15 queries, by two methods). |
+| `reports/search_eval_top5.csv` | The same results before judging (written by `search_eval.py rank`). |
+| `reports/top_terms.csv` | Most frequent terms per group (after stop-word removal). |
+| `reports/distinctive_terms_logodds.csv` | Most distinctive terms per group (smoothed log-odds). |
+| `reports/semantic_search_demo.txt` | Top five results for the demonstration query. |
+| `reports/results_cache.md` | Numbers copied from the Colab runs, for checking. |
+| `reports/figures/` | Exploratory and results figures. |
+| `reports/figures/report/` | Figures used in the report (4.1–4.3 and 5.1–5.2). |
+
+Large files (trained model weights, the fitted baseline and the raw data) are not committed; see `.gitignore`. They can be regenerated with the scripts above.
+
+## Data
+
+The source is the arXiv metadata snapshot (`Cornell-University/arxiv`) on Kaggle, released under CC0. The raw file is about 1.2 GB and is not committed. Download it, place it on your machine or in Google Drive, then run `src/data_prep.py`. It writes `data/arxiv_clean.csv` (29,994 rows). See [docs/SETUP.md](docs/SETUP.md).
+
+## Limitations
+
+- The sample comes from the first 400,000 records, which are ordered by identifier. It skews toward papers from 2007 to 2015, so results may not transfer to recent papers.
+- Only the primary category is used as the label. Multi-label tagging is future work.
+- The `eess` group has 32 papers and 6 test papers, so its scores are not reliable.
+- Each model was trained once per setting. Run-to-run variation was not measured.
+- The search evaluation uses 15 queries and one set of judgments. A larger study would need more queries and independent judges.
+- Several selected settings are at the edge of their search grid, so a wider search may find better values.
+- `src/plot_results.py` does not run on the current output files and is not used for the report.
 
 ## License
 
-MIT License (code). Dataset is CC0 (public domain), per Kaggle's arXiv metadata listing. Verify current license terms on the dataset page before final submission.
+Code: MIT License (see [LICENSE](LICENSE)). Data: CC0 (public domain), per the Kaggle dataset page.
 
 ## Acknowledgments
 
-Thanks to our course instructor for feedback throughout the capstone, and to Cornell University / Kaggle for hosting the arXiv metadata dataset.
+Thanks to our course instructor for feedback throughout the capstone, and to Cornell University and Kaggle for hosting the arXiv metadata dataset.

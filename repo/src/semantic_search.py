@@ -21,14 +21,20 @@ from sentence_transformers import SentenceTransformer, util
 
 
 def build_index(df: pd.DataFrame, model: SentenceTransformer):
+    # One text per paper: the title, a full stop, then the abstract.
     texts = (df["title"].fillna("") + ". " + df["abstract"].fillna("")).tolist()
+    # Encode every paper once into a fixed-length vector (the "index").
+    # convert_to_tensor keeps the vectors on the GPU if one is available.
     embeddings = model.encode(texts, batch_size=64, show_progress_bar=True, convert_to_tensor=True)
     return embeddings
 
 
 def search(query: str, df: pd.DataFrame, embeddings, model: SentenceTransformer, top_k: int = 5):
+    # Encode the query with the same model, so query and papers share one vector space.
     query_emb = model.encode(query, convert_to_tensor=True)
+    # Cosine similarity between the query and every paper (higher = closer in meaning).
     scores = util.cos_sim(query_emb, embeddings)[0].cpu().numpy()
+    # Indices of the top_k most similar papers, best first.
     top_idx = np.argsort(scores)[::-1][:top_k]
     results = df.iloc[top_idx].copy()
     results["similarity"] = scores[top_idx]

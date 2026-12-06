@@ -3,6 +3,12 @@ plot_results.py
 ---------------
 Builds the Results figures from saved outputs (no model needed, runs in seconds).
 
+STATUS: not used for the report. The figures in the report come from
+src/make_report_figures.py. This script reads older output files and the
+JSON keys "eval_accuracy" / "eval_macro_f1" that the current training scripts
+do not write, so plot_model_comparison() will raise KeyError on the current
+outputs. Kept for reference until it is updated or removed.
+
 Inputs (produced by earlier steps):
     reports/transformer_training_log.csv   (training + eval log from the DistilBERT run)
     reports/baseline_metrics.json          (TF-IDF + Logistic Regression report)
@@ -27,6 +33,8 @@ FIG_DIR = REPORTS / "figures"
 
 
 def plot_training_curves(log: pd.DataFrame):
+    # The trainer log has one row per logged step. Training-loss rows have a
+    # train_loss value; evaluation rows (end of each epoch) have eval_loss.
     train = log[log["train_loss"].notna()]
     evals = log[log["eval_loss"].notna()]
 
@@ -53,11 +61,13 @@ def plot_training_curves(log: pd.DataFrame):
 
 
 def plot_model_comparison():
+    # Load the saved test-set metrics for the two models.
     with open(REPORTS / "baseline_metrics.json") as f:
         baseline = json.load(f)
     with open(REPORTS / "transformer_metrics.json") as f:
         transformer = json.load(f)
 
+    # Bars: accuracy and macro F1 for each model on the test set.
     labels = ["Accuracy", "Macro F1"]
     baseline_scores = [
         baseline["report"]["accuracy"] if "accuracy" in baseline["report"] else None,
